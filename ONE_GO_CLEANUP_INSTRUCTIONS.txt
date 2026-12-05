@@ -1,0 +1,54 @@
+ONE-GO GITHUB LAYOUT CLEANUP
+
+The cleanup has been prepared and tested locally. It has NOT run on GitHub yet.
+
+WHAT TO UPLOAD
+Extract one-go-github-cleanup.zip. Upload ONLY these TWO files together:
+  repair-repository.yml
+  ci.yml
+
+UPLOAD LOCATION IS IMPORTANT
+1. Sign in and open:
+   https://github.com/Gpowerluv/tactical-mobile-game/tree/main/.github/workflows
+2. Check the breadcrumb says .github / workflows (NOT repository root).
+3. Choose Add file > Upload files.
+4. Select the TWO extracted .yml files above. Do not upload the ZIP, the enclosing extraction folder, or this instruction file.
+5. Commit these workflow files to main. This replaces the old ci.yml and installs the one-time repair workflow. It does not yet clean game files.
+
+RUN THE CLEANUP ONCE
+6. Open the repository Actions tab.
+7. Choose Repair repository layout.
+8. Click Run workflow, select main, then confirm Run workflow.
+9. Wait for completion. The job checks the reviewed source tree, repairs a temporary checkout, and runs all tests.
+10. If successful, open the workflow run's Summary. It contains a compare/pull-request link for the new repair/layout-... branch.
+11. Open that link, create a pull request into main, review it, wait for Engine validation to pass, then merge.
+
+This changes all game files in ONE repair run. It creates a branch instead of directly changing main, so you can review before merging. Opening the pull request manually also triggers normal CI. A push made by the Actions token does not automatically trigger other workflows.
+
+WHY TWO FILES?
+The corrected ci.yml is installed manually alongside the repair workflow, so the Actions token is not asked to modify another workflow file when pushing its branch. The token only needs scoped repository-content write access for that new branch. It does not grant collaborators access or change repository settings. No personal token is needed.
+
+WHAT IT WILL DO
+Based on source tree 3683a347ae1df12bee677d76db04c9b375f07a41, after installing corrected ci.yml:
+- Restore 32 missing files at their proper paths.
+- Replace 7 outdated files, including the project README and scenes.
+- Remove 55 exact duplicate/retired copies ONLY where identical content is retained in the corrected source.
+- Preserve the unrelated UPLOAD_INSTRUCTIONS.txt file.
+- Keep the original proprietary license.
+- Run repository validation, 24 Python tests and 51 Godot checks.
+- Push a uniquely named repair branch only after tests pass.
+
+SAFETY
+- Stops before source edits if any reviewed source file or file list changed, except the two manually installed workflows described above.
+- Does not force-push, rewrite history, change permissions, merge automatically, or use the formerly exposed token.
+- The one-time workflow embeds the previously tested source ZIP and reviewed repair logic, with an integrity checksum.
+- Local simulation passed all 24 Python tests and 51 Godot checks. Actual GitHub execution has not been observed yet.
+- Engine validation may initially fail on main immediately after uploading ci.yml because the game-file repair has not been merged yet. Run Repair repository layout; its own test steps must pass before it creates the repair branch.
+- If a source-drift guard, permissions error, or test fails, stop and share the error. Do not bypass checks or force-push.
+- Revoke the old exposed token yourself if not already done. Cleanup does not revoke credentials or erase old commits.
+
+AFTER MERGING
+Check that project.godot is at root, scripts/engine/ and tests/ contain their files, and Engine validation passes. Import project.godot into Godot 4.5.1 Standard and press F5.
+Optionally remove repair-repository.yml after successful cleanup; KEEP ci.yml. The one-time workflow will reject the already-repaired source tree if rerun.
+
+This is the single-player prototype cleanup, not an implementation of multiplayer or certified mobile releases.
