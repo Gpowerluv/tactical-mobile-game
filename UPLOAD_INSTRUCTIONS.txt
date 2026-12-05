@@ -1,0 +1,38 @@
+# Upload this update through GitHub
+
+1. Extract this ZIP on your device. GitHub does not unpack uploaded ZIPs.
+2. Open https://github.com/Gpowerluv/tactical-mobile-game and create a feature branch.
+3. At repository ROOT choose Add file > Upload files.
+4. Upload the seven extracted folders together: scripts, scenes, systems, tests, tools, legacy, and .github. Preserve the folder structure. Do not upload the ZIP or an enclosing extraction folder.
+5. Include .github (enable Show hidden files). Its workflows/ci.yml replaces the old CI workflow.
+6. Commit to the feature branch.
+7. Remove retired originals listed below ONLY AFTER their replacements are present. Uploads alone do not remove old files.
+8. Open a pull request into main. Review the changes and wait for Engine validation (Python and Godot jobs) to pass before merging.
+
+## Retired originals
+\u2060 below means an actual INVISIBLE WORD JOINER at the end of the filename, not six literal characters. Keep the corrected plain filenames. If unsure, inspect the old file's URL/name before removing it.
+
+Old path -> replacement:
+CODE_OF_CONDUCT.md\u2060 -> CODE_OF_CONDUCT.md (already uploaded)
+SECURITY.md\u2060 -> SECURITY.md (already uploaded)
+requirements.txt\u2060 -> requirements.txt (already uploaded)
+systems/ballistics.py\u2060 -> systems/ballistics.py
+scripts/player/TacticalHUDView.cs\u2060 -> legacy/unity/TacticalHUDView.cs.txt
+scripts/player/SaveManager.cs -> legacy/unity/SaveManager.cs.txt
+scripts/player/SquadAIController.cs -> legacy/unity/SquadAIController.cs.txt
+scripts/player/StanceController.cs -> legacy/unity/StanceController.cs.txt
+scripts/player/TacticalAssetManager.cs -> legacy/unity/TacticalAssetManager.cs.txt
+scripts/player/TacticalAudioManager.cs -> legacy/unity/TacticalAudioManager.cs.txt
+audioPool -> legacy/audio_pool_godot3.txt
+
+Do not remove the new legacy files or current GDScript runtime. This is current-tree cleanup only, not a Git-history purge.
+
+## Existing root files
+This is a targeted update for the partially uploaded repository reviewed at dd0fb5cd12d420dde0d6438c8e0ee296183aed81. It relies on the root project.godot, corrected onboard.py, and other root files already uploaded correctly. It is NOT a standalone project archive. If your repository has changed since that review, compare before replacing newer work.
+
+## Validation
+These source files come from the release that passed 24 Python tests and 51 Godot checks. Your repository must be tested again after upload and cleanup; no remote test pass is claimed by this ZIP. Import project.godot into Godot 4.5.1 Standard and press F5 to play.
+
+## Security and scope
+Revoke the previously exposed token in GitHub settings if you have not already. Correcting files does not revoke credentials or erase old commits.
+This is the single-player prototype update, not multiplayer or a certified mobile release. Nothing is automatically uploaded, committed, pushed, or merged by extracting this ZIP.
