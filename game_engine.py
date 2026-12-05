@@ -1,4 +1,4 @@
-import random
+import math
 
 class TacticalOperator:
     def __init__(self, name, capacity=30.0):
@@ -11,7 +11,9 @@ class TacticalOperator:
         self.exposure = 100
 
     def equip(self, item, weight):
-        curr = sum(self.inventory.values())
+        if not math.isfinite(weight) or weight < 0:
+            raise ValueError("Weight must be finite and nonnegative")
+        curr = sum(self.inventory.values()) - self.inventory.get(item, 0.0)
         if curr + weight <= self.capacity:
             self.inventory[item] = weight
             print(f"[EQUIP] {item} ({weight}kg) | Load: {curr + weight:.1f}/{self.capacity}kg")
@@ -40,4 +42,5 @@ class MasterSimulation:
         print("[LOOT] Searched Tactical Safe: Secured Intelligence Folder.")
         print("[EXFIL] Extraction timer reached 0s. Exfil Successful!\n")
 
-MasterSimulation().run_raid_scenario()
+if __name__ == "__main__":
+    MasterSimulation().run_raid_scenario()

@@ -1,4 +1,21 @@
 # Engine & Project Changelog
+
+## Playable prototype update — 2026-12-05
+
+- Consolidated runtime on Godot 4.5.1 Standard/GDScript; preserved Unity examples as legacy references.
+- Added cover-aware A* navigation, local separation, enemy pursuit/return fire, generated sound, and hitscan combat.
+- Added intel retrieval, surviving-squad extraction, win/loss, pause/resume and replay.
+- Persisted/validated mission state and unit health/positions.
+- Repaired filename/import/syntax/test-discovery issues and removed implicit utility side effects.
+- Removed exposed credential from corrected source (owner must revoke it; Git history is unchanged).
+- Added regression, mission and live-combat playthrough tests, guarded update helper and GitHub update instructions.
+- This release is a single-player prototype, not a verified mobile/store release or multiplayer engine.
+
+---
+
+## Historical notes (claims below describe earlier intent, not proof of validation)
+
+# Engine & Project Changelog
 **Project:** Tactical Mobile Simulation
 
 All notable changes to the engine infrastructure, game logic, and tactical systems will be documented in this file.

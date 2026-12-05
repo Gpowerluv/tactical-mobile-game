@@ -1,10 +1,20 @@
-import os, json
-CACHE_FILE = 'local_cache.json'
+"""Optional JSON cache with atomic writes and graceful corrupt-cache recovery."""
+import json
+import os
+from pathlib import Path
+
+CACHE_FILE = "local_cache.json"
+
+
 def save_cache(data):
-    with open(CACHE_FILE, 'w') as f:
-        json.dump(data, f)
+    path = Path(CACHE_FILE)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps(data), encoding="utf-8")
+    os.replace(temporary, path)
+
+
 def load_cache():
-    if os.path.exists(CACHE_FILE):
-        with open(CACHE_FILE, 'r') as f:
-            return json.load(f)
-    return {}
+    try:
+        return json.loads(Path(CACHE_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}

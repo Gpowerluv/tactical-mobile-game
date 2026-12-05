@@ -1,4 +1,14 @@
 .godot/
-!.godot/extension_list.cfg
 *.translation
-export_presets.cfg
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+!.env.example
+local_cache.json
+*.swp
+*.swo
+.DS_Store
+*.tmp
+exports/
