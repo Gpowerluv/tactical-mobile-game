@@ -27,7 +27,7 @@ class MapManager:
         for node in self.cover_nodes:
             if node["occupied"]:
                 continue
-            dist = math.sqrt((node["pos"][0] - unit_position[0])**2 + (node["pos"][1] - unit_position[1])**2)
+            dist = math.dist(node["pos"], unit_position)
             if dist < min_dist:
                 min_dist = dist
                 best_cover = node
