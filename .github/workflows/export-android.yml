@@ -1,0 +1,40 @@
+name: Export Android APK
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Godot
+        run: |
+          curl --fail --location --retry 3 https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.5.1-stable_linux.x86_64
+
+      - name: Install Android SDK (headless)
+        # This step requires ANDROID SDK; uncomment and configure if available.
+        # See: https://godotengine.org/learn/mobile-export
+        # - uses: reactivecircus/android-emulator@master
+        #   with:
+        #     api-level: 33
+        # - run: sudo apt-get update && sudo apt-get install -y openjdk-17-jdk headless-chromium
+
+      - name: Export Android APK (Godot headless)
+        run: |
+          /tmp/godot/Godot_v4.5.1-stable_linux.x86_64 \
+            --path . \
+            --export "Android" \
+            "build/output.apk"
+
+      - name: Upload APK as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tactical-mobile-game-android
+          path: build/output.apk
