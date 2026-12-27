@@ -2,6 +2,10 @@
 # Attach to a CharacterBody3D that has a MeshInstance3D child called "Mesh"
 # and optionally a Node3D child called "CoverIndicator".
 
+class_name TacticalUnit
+
+extends CharacterBody3D
+
 const MAX_AP = 3               # actions per turn
 const MOVE_COST = 1
 const FIRE_COST = 2
