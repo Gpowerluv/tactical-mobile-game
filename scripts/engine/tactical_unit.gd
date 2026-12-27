@@ -1,146 +1,223 @@
-class_name TacticalUnit
-extends CharacterBody3D
-## Engine-independent order contract: MOVE, HOLD, BOUND, FIRE_AT_WILL.
-signal health_changed(unit: TacticalUnit)
+# scripts/engine/tactical_unit.gd
+# Attach to a CharacterBody3D that has a MeshInstance3D child called "Mesh"
+# and optionally a Node3D child called "CoverIndicator".
 
-@export var unit_id: String = "Alpha"
-@export var friendly: bool = true
-@export var speed: float = 5.0
-var health: float = 100.0
-var destination: Vector3
-var moving: bool = false
-var fire_at_will: bool = false
-var cooldown: float = 0.0
-var selected: bool = false
-var pathfinder: Callable
-var route := PackedVector3Array()
-var route_index: int = 0
-var stalled_seconds: float = 0.0
-var previous_position := Vector3.ZERO
-var marker: MeshInstance3D
-var label: Label3D
+const MAX_AP = 3               # actions per turn
+const MOVE_COST = 1
+const FIRE_COST = 2
 
+export var soldier_name: String = "Operator"
+export var hp: int = 100
+export var max_hp: int = 100
+
+# ------- Gear slots (placeholder strings) -----------------
+export var uniform_name: String = "Camo Uniform"
+export var vest_name: String = "Light Vest"
+export var helmet_name: String = "Combat Helmet"
+
+# ------- Stance enumeration -------------------------------
+enum Stance { STAND, CROUCH, PRONE }
+var stance: Stance = Stance.STAND
+
+# ------- Action Points ------------------------------------
+var ap: int = MAX_AP
+
+# ------- Cover & detection --------------------------------
+var is_in_cover: bool = false
+var cover_normal: Vector3 = Vector3.UP
+
+# ------- Visibility / detection radius --------------------
+var sight_radius: float = 12.0   # metres
+var hearing_radius: float = 8.0
+
+# ------- Way‑point handling (group move) -----------------
+var waypoints: Array[Vector3] = []   # global positions
+var current_waypoint_index: int = 0
+
+# ----------------------------------------------------------------
 func _ready() -> void:
-	destination = position
-	previous_position = position
-	add_to_group("tactical_units")
-	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.45
-	capsule.height = 1.8
-	var collision := CollisionShape3D.new()
-	collision.shape = capsule
-	collision.position.y = 0.9
-	add_child(collision)
-	var body := MeshInstance3D.new()
-	var mesh := CapsuleMesh.new()
-	mesh.radius = 0.45
-	mesh.height = 1.8
-	body.mesh = mesh
-	body.position.y = 0.9
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color("32c9a5") if friendly else Color("eb795f")
-	body.material_override = material
-	add_child(body)
-	marker = MeshInstance3D.new()
-	var ring := TorusMesh.new()
-	ring.inner_radius = 0.55
-	ring.outer_radius = 0.68
-	marker.mesh = ring
-	marker.position.y = 0.06
-	var highlight := StandardMaterial3D.new()
-	highlight.albedo_color = Color("f5d776")
-	highlight.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	marker.material_override = highlight
-	marker.visible = selected
-	add_child(marker)
-	label = Label3D.new()
-	label.position.y = 2.35
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.font_size = 32
-	label.pixel_size = 0.025
-	add_child(label)
-	refresh_label()
+    # Initialise AP and stance
+    ap = MAX_AP
+    
+    # Optional: find the cover indicator node if it exists
+    var ci = get_node_or_null("CoverIndicator")
+    if ci:
+        ci.visible = False
 
-func set_selected(value: bool) -> void:
-	selected = value
-	if is_instance_valid(marker):
-		marker.visible = value
+    # Load default materials (you can replace later)
+    var mesh = get_node("Mesh")
+    if not mesh.material_override:
+        mesh.material_override = MeshInstance3D.default_material
 
-func issue_order(order: String, target: Vector3 = Vector3.ZERO) -> bool:
-	if health <= 0.0:
-		return false
-	match order:
-		"MOVE", "BOUND":
-			destination = Vector3(clampf(target.x, -22.0, 22.0), 0.0, clampf(target.z, -16.0, 16.0))
-			route = pathfinder.call(position, destination) if pathfinder.is_valid() else PackedVector3Array([destination])
-			if route.is_empty():
-				return false
-			destination = route[route.size() - 1]
-			route_index = 0
-			stalled_seconds = 0.0
-			moving = true
-		"HOLD":
-			moving = false
-			route.clear()
-			velocity = Vector3.ZERO
-		"FIRE_AT_WILL":
-			fire_at_will = not fire_at_will
-		_:
-			return false
-	return true
+# ----------------------------------------------------------------
+# #####  INPUT / UI #####
+# ----------------------------------------------------------------
+func _physics_process(delta: float) -> void:
+    # Simple per‑frame behaviour – you’ll probably drive most of this
+    # from an UI / command interface, but keep the AP regen & stance logic.
+    regen_ap(delta)
+    update_stance_effects()
+
+# ----------------------------------------------------------------
+# #####  TURN MANAGEMENT #####
+# ----------------------------------------------------------------
+func start_turn() -> void:
+    """Call at the beginning of a player's turn."""
+    ap = MAX_AP
+    stance = Stance.STAND          # reset to standing at turn start
+    waypoints.clear()
+    current_waypoint_index = 0
+    print("[TURN] $soldier_name starts turn with $MAX_AP AP".format())
+
+# ----------------------------------------------------------------
+# #####  ACTION POINTS #####
+# ----------------------------------------------------------------
+func spend_ap(cost: int) -> bool:
+    if ap >= cost:
+        ap -= cost
+        return True
+    return False
+
+func regen_ap(delta: float) -> void:
+    # Very simple regen: 1 AP per second when below max
+    if ap < MAX_AP:
+        ap = min(MAX_AP, ap + delta)
+
+# ----------------------------------------------------------------
+# #####  STANCE & MOVEMENT SPEED #####
+# ----------------------------------------------------------------
+func set_stance(new_stance: Stance) -> void:
+    stance = new_stance
+    # Adjust movement speed factor (example values)
+    var speed_mod: float
+    match stance:
+        Stance.STAND:   speed_mod = 1.0
+        Stance.CROUCH:  speed_mod = 0.7
+        Stance.PRONE:   speed_mod = 0.5
+    # You can multiply your global move speed by speed_mod here.
+    print("[STANCE] $soldier_name is now $stance (speed $speed_mod)".format())
+
+# Effect on accuracy (you can tie this to your shooting code)
+func get_accuracy_modifier() -> float:
+    match stance:
+        Stance.STAND:   return 1.0
+        Stance.CROUCH:  return 0.85
+        Stance.PRONE:   return 0.70
+    return 1.0
+
+# ----------------------------------------------------------------
+# #####  COVER DETECTION (simple ray‑cast) #####
+# ----------------------------------------------------------------
+func detect_cover() -> void:
+    # Cast a short ray downwards from the unit’s position.
+    var ray_start = global_position + Vector3(0, 2, 0)   # 2 m above feet
+    var ray_dir = Vector3(0, -1, 0)                     # straight down
+    var ray_length = 3.0                                 # how far we look for cover
+    
+    var space_state = get_world_3d().direct_space_state
+    var query_param = PhysicsRayQueryParameters3D.create(ray_start, ray_dir, ray_length)
+    var query_result = space_state.intersect_point(query_param)
+    
+    if query_result:
+        var hit_node = query_result.get_collider()
+        # Very naive check: if we hit anything we consider it cover.
+        # In a real project you would have a "Cover" layer or a tag.
+        is_in_cover = True
+        cover_normal = query_result.normal
+        # Show a little indicator (if you have a "CoverIndicator" node)
+        var ci = get_node_or_null("CoverIndicator")
+        if ci:
+            ci.visible = True
+            ci.global_position = hit_node.global_position
+    else:
+        is_in_cover = False
+        var ci = get_node_or_null("CoverIndicator")
+        if ci:
+            ci.visible = False
+
+# ----------------------------------------------------------------
+# #####  WAY‑POINT / GROUP MOVE #####
+# ----------------------------------------------------------------
+func add_waypoint(position: Vector3) -> void:
+    """Call when player shift‑clicks on the ground."""
+    waypoints.append(position)
+    current_waypoint_index = waypoints.size() - 1
+    print("[WAYPOINT] Added waypoint #$current_waypoint_index at $position".format())
+
+func proceed_to_next_waypoint() -> void:
+    """Called each frame (or via a signal) to move toward the next waypoint."""
+    if waypoints.is_empty():
+        return
+    
+    if current_waypoint_index >= waypoints.size():
+        # All waypoints done – stop moving.
+        velocity = Vector3.ZERO
+        return
+    
+    var target = waypoints[current_waypoint_index]
+    var direction = (target - global_position).normalized()
+    
+    # Apply speed modified by stance
+    var speed = MOVE_SPEED * get_accuracy_modifier()   # you define MOVE_SPEED elsewhere
+    velocity = direction * speed
+    
+    # Simple arrival test
+    if (global_position - target).length() < 0.1:
+        current_waypoint_index += 1
+        if current_waypoint_index >= waypoints.size():
+            velocity = Vector3.ZERO
+            print("[MOVE] Waypoint sequence finished for $soldier_name".format())
+
+# ----------------------------------------------------------------
+# #####  FIRING (hitscan) #####
+# ----------------------------------------------------------------
+func try_fire(target_position: Vector3) -> bool:
+    """Attempt to fire at a world position. Returns true if a hit was registered."""
+    if not spend_ap(FIRE_COST):
+        print("[ACTION] Not enough AP to fire!")
+        return False
+    
+    # Simple hitscan – cast from unit’s eye towards target
+    var eye_pos = global_position + Vector3(0, 1.6, 0)   # approximate eye height
+    var to_target = (target_position - eye_pos).normalized()
+    var distance = (target_position - eye_pos).length()
+    
+    var space_state = get_world_3d().direct_space_state
+    var params = PhysicsRayQueryParameters3D.create(eye_pos, to_target * distance)
+    var result = space_state.intersect_point(params)
+    
+    if result:
+        var hit_node = result.get_collider()
+        # For demo purposes just print what we hit
+        print("[FIRE] $soldier_name hit $hit_node")
+        # You can deal damage, play tracers, etc. here
+        return True
+    else:
+        print("[FIRE] $soldier_name missed")
+        return False
+
+# ----------------------------------------------------------------
+# #####  MOVE (simple continuous motion) #####
+# ----------------------------------------------------------------
+var MOVE_SPEED: float = 4.0   # units per second – tweak for your map scale
 
 func _physics_process(delta: float) -> void:
-	cooldown = maxf(0.0, cooldown - delta)
-	if health <= 0.0:
-		return
-	if moving:
-		while route_index < route.size() and position.distance_to(route[route_index]) < 0.18:
-			route_index += 1
-		if route_index >= route.size():
-			moving = false
-			velocity = Vector3.ZERO
-			return
-		var offset := route[route_index] - position
-		offset.y = 0.0
-		var desired := offset.normalized() * minf(speed, offset.length() / delta)
-		# Local separation supplements static cover pathfinding.
-		for other in get_tree().get_nodes_in_group("tactical_units"):
-			if other == self or other.health <= 0.0:
-				continue
-			var away: Vector3 = position - other.position
-			away.y = 0
-			var distance: float = away.length()
-			if distance > 0.01 and distance < 1.15:
-				desired += away.normalized() * (1.15 - distance) * 4.0
-		velocity = desired.limit_length(speed)
-		move_and_slide()
-		position.y = 0.0
-		if position.distance_to(previous_position) < 0.005:
-			stalled_seconds += delta
-		else:
-			stalled_seconds = 0.0
-		previous_position = position
-		# Never leave a pending bound wave waiting indefinitely for a jammed unit.
-		if stalled_seconds > 4.0:
-			moving = false
-			velocity = Vector3.ZERO
-	else:
-		velocity = Vector3.ZERO
+    # AP regeneration (very simple)
+    if ap < MAX_AP:
+        ap = min(MAX_AP, ap + delta)   # 1 AP per second
 
-func take_damage(amount: float) -> void:
-	if amount <= 0.0 or health <= 0.0:
-		return
-	health = maxf(0.0, health - amount)
-	if health == 0.0:
-		moving = false
-		fire_at_will = false
-		velocity = Vector3.ZERO
-		set_selected(false)
-	refresh_label()
-	health_changed.emit(self)
+    # If the player has given a move order, handle waypoint progression
+    proceed_to_next_waypoint()
+    
+    # Apply velocity (character body will move automatically if
+    # `move_and_slide` is called in the parent scene or here).
+    # Example:
+    #   move_and_slide(velocity * delta)
 
-func refresh_label() -> void:
-	if is_instance_valid(label):
-		label.text = "%s\n%d HP" % [unit_id, int(health)]
-	visible = health > 0.0
-	collision_layer = 1 if health > 0.0 else 0
+# ----------------------------------------------------------------
+# #####  DEBUG / EDITOR #####
+# ----------------------------------------------------------------
+func _draw() -> void:
+    # Draw the sight radius in the editor (only visible in the editor)
+    if Engine.is_editor_hint():
+        draw_circle(global_position, sight_radius, False, Color(1, 0, 0, 0.2))
