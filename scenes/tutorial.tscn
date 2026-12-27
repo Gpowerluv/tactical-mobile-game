@@ -1,0 +1,10 @@
+[gd_scene prog_version="4" editor_type="6"]
+
+[subresource type="Sprite2D" path="res:/icons/nigeria_north.png" id=1]
+
+[node name="Root" type="Node2D" position="0,0,0" editable=false]
+
+[container name="dialog" type="CenterContainer" position="0,0" editable=false]
+	[label name="instructions" type="RichTextLabel" text="Welcome to Surviving Boko Terro!\n\nUse the on‑screen controls to move your squad, take cover, and issue commands.\n\n• Shift‑click to add way‑points.\n• Press the stance button to toggle between Stand, Crouch and Prone.\n• Tap a unit to select it and see the outline.\n• Reach the intel crate and extract surviving teammates to win." position="0,0" size="Vector2(400, 250)" editable=false]
+	[button name="btn_skip" type="Button" text="Skip Tutorial" position="0,-120" editable=false]
+		pressed.connect("../tutorial.gd:_on_skip_pressed")

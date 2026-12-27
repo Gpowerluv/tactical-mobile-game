@@ -1,0 +1,27 @@
+[gd_scene prog_version="4" editor_type="6"]
+
+[subresource type="Sprite2D" path="res:/icons/nigeria_north.png" id=1]
+
+[node name="Root" type="Node2D" position="0,0,0"]
+editable=false
+
+[container name="center" type="CenterContainer" position="0,0"]
+editable=false
+
+	[button name="btn_start" type="Button" text="NEW MISSION" position="0,0"]
+		editable=false
+		pressed.connect("../menu_title.gd:_on_start_pressed")
+
+	[button name="btn_options" type="Button" text="OPTIONS" position="0,40"]
+		editable=false
+		pressed.connect("../menu_title.gd:_on_options_pressed")
+
+	[button name="btn_credits" type="Button" text="CREDITS" position="0,80"]
+		editable=false
+		pressed.connect("../menu_title.gd:_on_credits_pressed")
+
+[label name="game_title" type="RichTextLabel" text="Surviving Boko Terro" position="0,-120"]
+	editable=false
+
+[sprite2d name="logo" texture="res:/icons/nigeria_north.png" position="0,-150"]
+	editable=false
