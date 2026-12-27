@@ -106,6 +106,23 @@ The source has touch controls, landscape orientation and compatibility rendering
 
 No SDK, export templates, signing keys, APK or IPA is included. Real-device performance, UI scaling and touch validation remain release gates, not completed tests.
 
+---
+
+### Android APK (offline installation)
+
+A GitHub Actions workflow (`.github/workflows/export-android.yml`) builds an Android APK and publishes it as a downloadable artifact. You can obtain the APK from the **Actions** tab of this repository – download the artifact named `tactical-mobile-game-android` and install it on any Android device. The installed APK runs fully offline; no internet connection is required after download.
+
+## Performance & Graphics Optimisations
+
+- **Texture compression**: Use ASTC (OpenGL ES 3.1+) or ETC2 (ES 2.0) compressed formats; keep textures as powers‑of‑two (256 × 256 for UI, 512 × 512 for units). Disable mip‑maps for UI elements drawn 1:1.
+- **Mobile‑friendly shaders**: Avoid heavy procedural noise, high‑dynamic‑range lighting, or many texture look‑ups per pass. Prefer Godot’s `Mobile` quality preset or `#pragma shader_typeogl30` with `render_mode smooth_transparent` only when needed.
+- **Draw‑call reduction**: Merge static meshes, use texture atlases for tiles/sprites, enable frustum & occlusion culling (Godot does this automatically, but verify scene layout).
+- **Physics & AI**: Fixed‑step physics with low sub‑step count, simple collision shapes (spheres/convex hulls), lite steering behaviours, limit perception checks per frame.
+- **UI scaling**: Anchor‑based scaling from 320 px to 1440 px width, minimum 44 dp touch targets, support both portrait and landscape via `ProjectSettings.display/wide_aspect` / `narrow_aspect`.
+- **Audio**: Ogg Vorbis @128 kbps for music, short SFX (< 1 s), stream only when necessary.
+- **Package size**: Export with only needed Godot modules; strip unused features (e.g., disable `multimesh`, `particles` if not used).
+- **Testing**: Test on a flagship (e.g., Pixel 7) and a budget device; use Android Studio profiler / Xcode Instruments to monitor GPU/CPU/memory.
+
 ## Security
 
 A token-shaped credential was present in the original `onboard.py`. It is absent from corrected source, but **its owner must revoke it in GitHub**. Old commits/clones may retain it; editing source does not revoke credentials. The value was never used or tested during this work.
