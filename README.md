@@ -106,6 +106,13 @@ The source has touch controls, landscape orientation and compatibility rendering
 
 No SDK, export templates, signing keys, APK or IPA is included. Real-device performance, UI scaling and touch validation remain release gates, not completed tests.
 
+---
+
+### Android APK (offline installation)
+
+A GitHub Actions workflow (`.github/workflows/export-android.yml`) builds an Android APK and publishes it as a downloadable artifact. You can obtain the APK from the **Actions** tab of this repository – download the artifact named `tactical-mobile-game-android` and install it on any Android device. The installed APK runs fully offline; no internet connection is required after download.
+
+
 ## Security
 
 A token-shaped credential was present in the original `onboard.py`. It is absent from corrected source, but **its owner must revoke it in GitHub**. Old commits/clones may retain it; editing source does not revoke credentials. The value was never used or tested during this work.
